@@ -91,7 +91,7 @@ h1{font-size:clamp(44px,13vw,68px);line-height:1;margin:6px 0 0;color:#fff;font-
 #glow.right{box-shadow:inset 0 0 0 10px #2f9e4b,inset 0 0 90px 20px #59d873;animation:glow .9s}#glow.wrong{box-shadow:inset 0 0 0 10px #c9283e,inset 0 0 90px 20px #ff5a6b;animation:glow .9s}
 @keyframes glow{15%,55%{opacity:1}to{opacity:0}}
 .card.live{background:var(--sun);animation:live 1s infinite}@keyframes live{0%{box-shadow:0 0 0 0 #e8364f}100%{box-shadow:0 0 0 26px #e8364f00}}
-.card b{font-size:17px;line-height:1.1}.card.txt svg{height:66px}.tray3 .card b{font-size:15px}
+.card b{font-size:17px;line-height:1.1}.card.txt svg{height:66px}#home #micNote{min-height:38px}.tray3 .card b{font-size:15px}
 #win{position:fixed;inset:0;z-index:9;background:radial-gradient(circle at 50% 45%,#ffe08a,#ff9a62 55%,#e8364f);display:grid;place-content:center;justify-items:center;overflow:hidden;text-align:center}
 #win h2{margin:0;font-size:clamp(48px,15vw,84px);line-height:1;color:#fff;text-shadow:0 5px 0 #a31b38;animation:pop .6s}
 #winDino{width:min(64vw,40vh);animation:jump .62s 6 ease-in-out;transform-origin:50% 100%}#stars{display:flex;gap:8px;margin-bottom:14px}
@@ -114,6 +114,7 @@ h1{font-size:clamp(44px,13vw,68px);line-height:1;margin:6px 0 0;color:#fff;font-
 <div id="win" hidden><div id="stars"></div><h2>Geschafft!</h2><div id="winDino"></div></div>
 </main>
 
+<script>window.OWN_SPEECH="vosk.js"</script>
 <script>
 // Sprachclips und Töne (MP3, base64). Dino: k = türkischer Satz, d_k = deutsch, w_k = einzelnes Wort. Erzählerin (deutsch): gd_, say_k = „Jetzt sag du …“, sayw_k = Wort sagen, q_k = „Was heißt …?“. s_ = Töne, s_win = Siegesmelodie
 window.CLIPS={
@@ -187,7 +188,7 @@ ekmek:`<svg viewBox="0 0 120 100"><path d="M10 60c0-26 24-38 52-38s50 14 50 38c0
 const EGG=(c='#fff0d0',s='#e8b45e',cr=0)=>`<svg viewBox="0 0 100 120"><path d="M50 6c26 0 42 40 42 66 0 28-18 42-42 42S8 100 8 72C8 46 24 6 50 6Z" fill="${c}"/><path d="M66 12c16 14 26 42 26 60 0 28-18 42-42 42 34-20 34-66 16-102Z" fill="${s}" opacity=".55"/><g fill="${s}"><circle cx="34" cy="48" r="8"/><circle cx="58" cy="76" r="11"/><circle cx="28" cy="84" r="6"/></g>${cr>0?'<path d="M10 62l16-10 12 14 14-16 12 14" stroke="#3a1238" stroke-width="4" fill="none"/>':''}${cr>1?'<path d="M64 64l12-12 14 12M38 66l4 20 12 6" stroke="#3a1238" stroke-width="4" fill="none"/>':''}</svg>`;
 const EAR='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9Z" fill="#e8364f"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" stroke="#e8364f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
 const MIC='<svg viewBox="0 0 100 100"><rect x="34" y="6" width="32" height="54" rx="16" fill="#e8364f"/><path d="M20 44c0 40 60 40 60 0M50 74v18M32 93h36" fill="none" stroke="#3a1238" stroke-width="7" stroke-linecap="round"/></svg>';
-const YES='<svg viewBox="0 0 100 100"><path d="M18 54l22 22 44-50" fill="none" stroke="#2f9e4b" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></svg>',AGAIN='<svg viewBox="0 0 100 100"><path d="M78 34A34 34 0 1 0 84 56" fill="none" stroke="#3a1238" stroke-width="11" stroke-linecap="round"/><path d="M88 12v30H58Z" fill="#3a1238"/></svg>';
+const YES='<svg viewBox="0 0 100 100"><path d="M18 54l22 22 44-50" fill="none" stroke="#2f9e4b" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></svg>',JOKER='<svg viewBox="0 0 100 100"><path d="M50 8c-20 0-33 14-33 31 0 13 8 20 14 28 3 4 4 7 4 11h30c0-4 1-7 4-11 6-8 14-15 14-28C83 22 70 8 50 8Z" fill="#ffd166" stroke="#3a1238" stroke-width="6"/><path d="M38 88h24M42 97h16" stroke="#3a1238" stroke-width="6" stroke-linecap="round"/><path d="M32 38q2-12 14-15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg>';
 const MOUTH='<svg viewBox="0 0 100 80"><path d="M6 36Q28 6 50 20 72 6 94 36 74 76 50 76T6 36Z" fill="#e8364f"/><path d="M20 38q30-14 60 0-12 24-30 24T20 38Z" fill="#6b1030"/><path d="M28 37q22-9 44 0l-3 6H31Z" fill="#fff"/></svg>';
 $('again').innerHTML=EAR;$('homeDino').innerHTML=dino();
 const TR={su:'Su istiyorum.',sut:'Süt istiyorum.',elma:'Elma istiyorum.',ekmek:'Ekmek istiyorum.'},
@@ -233,7 +234,7 @@ const hush=()=>{seqId++;au.pause();done?.()};
 /* ---------- Zuhören: Spracherkennung des Browsers, absichtlich großzügig ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const memo=v=>{try{if(v===undefined)return localStorage.getItem('zipzipMic');localStorage.setItem('zipzipMic',v)}catch{}};
-let mic=!!SR&&memo()!=='0',rec=null;
+let mic=!!(SR||window.OWN_SPEECH)&&memo()!=='0',rec=null;
 const fold=t=>t.toLocaleLowerCase('tr').replace(/[ıüöşçâ]/g,c=>({ı:'i',ü:'u',ö:'o',ş:'s',ç:'c',â:'a'})[c]).normalize('NFD').replace(/[^a-zğ ]/g,'').replace(/ğ/g,'g').replace(/(.)\1+/g,'$1');
 const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
 const LONG=['merhaba','elma','ekmek'],SHORT={su:/^((s|z|sh|ts)[uo]h?|sun|suyu|sui|u)$/,sut:/^((s|z|sh|ts)[uio]e?r?[td](u|un|lu|e)?|ut)$/};
@@ -269,21 +270,60 @@ const session=(k,nth,live,hit)=>new Promise(r=>{
  try{x.start()}catch(e){err='start '+e.name;stuck=true;fin()}});
 /* 'ok' = passt, 'miss' = anderes gehört, 'none' = nichts angekommen, 'off' = Mikrofon geht hier nicht.
    live() meldet, ab wann das Kind sprechen darf; hit() kommt sofort beim Treffer. */
-const listen=async(k,nth,live,hit)=>{heard='';
+const srListen=async(k,nth,live,hit)=>{heard='';
  for(let go=0;;go++){const a=await session(k,nth,live,hit);if(a.stuck)dead=true;
   if(a.out!=='none')return a.out;dead=true; /* nichts angekommen: nächstes Mal mit frischem Objekt */
   if(!worked&&/not-allowed|audio-capture|language/.test(a.err))return 'off';
   if(go<2&&(a.stuck||!a.on||a.ms<1700||a.err&&a.err!=='no-speech')){await pause(400);continue}
   return 'none'}};
-const micUI=note=>{const b=$('mic');b.hidden=!SR;b.className=mic?'on':'';b.textContent=mic?'Mikrofon ist an':'Mikrofon einschalten';
- $('micNote').textContent=note||(!SR?'Die Spracherkennung geht nur im Browser (Safari oder Chrome). Hier hört Papa zu.':mic?'Noni hört beim Nachsprechen zu.':'Dann prüft das Spiel, was dein Kind sagt. Der Browser kann die Aufnahme dafür an Apple oder Google senden.')};
-$('mic').onclick=()=>{if(mic){mic=false;memo('0');micUI();return}
+/* ---------- Eigene Erkennung (Vosk, türkisches Modell): läuft ganz im Browser, unabhängig von Safari ----------
+   Nur in der Webseiten-Version vorhanden (window.OWN_SPEECH). Bis das Sprachpaket geladen ist, hilft die Browser-Erkennung aus. */
+const OWN=!!window.OWN_SPEECH&&!!navigator.mediaDevices?.getUserMedia,WORDS=JSON.stringify(['su istiyorum','süt istiyorum','elma istiyorum','ekmek istiyorum','merhaba','su','süt','elma','ekmek','istiyorum','[unk]']);
+let own=null,ownState=OWN?'lädt':'aus',stream=null,mctx=null,onChunk=null;
+const loadOwn=()=>{if(!OWN||own)return;ownState='lädt';new Promise((ok,no)=>{const x=document.createElement('script');x.src=OWN_SPEECH;x.onload=ok;x.onerror=()=>no('Skript');document.head.append(x)}).then(()=>Vosk.createModel(new URL('tr-modell.tar.gz',location.href).href)).then(m=>{own=m;ownState='bereit'}).catch(e=>{ownState='fehler';note({modell:String(e?.message||e)})}).then(()=>micUI())};
+const closeMic=()=>{if(!stream&&!mctx)return;onChunk=null;try{stream?.getTracks().forEach(t=>t.stop())}catch{}try{mctx?.close()}catch{}stream=mctx=null;audioMode('playback')};
+/* Das Mikrofon bleibt während der Lektion offen; ständiges Ein- und Ausschalten bringt das iPhone aus dem Tritt */
+const openMic=async()=>{const t=stream?.getAudioTracks()[0];if(t&&t.readyState==='live'&&!t.muted&&mctx){if(mctx.state!=='running')await mctx.resume();return}
+ closeMic();audioMode('play-and-record');mctx=new(window.AudioContext||window.webkitAudioContext)();mctx.resume().catch(()=>{});
+ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
+ const src=mctx.createMediaStreamSource(stream),n=mctx.createScriptProcessor(4096,1,1);n.onaudioprocess=e=>onChunk?.(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(n);n.connect(mctx.destination);mctx._n=n;
+ if(mctx.state!=='running')await mctx.resume()};
+addEventListener('visibilitychange',()=>{if(document.hidden)closeMic()});
+/* Nimmt auf, bis nach dem Sprechen kurz Stille ist */
+const capture=live=>new Promise(r=>{const parts=[],rate=mctx.sampleRate;let noise=1,talk=0,quiet=0,time=0,peak=0;
+ const stop=why=>{clearTimeout(dead);clearTimeout(max);onChunk=null;const n=parts.reduce((a,p)=>a+p.length,0),all=new Float32Array(n);let i=0;for(const p of parts){all.set(p,i);i+=p.length}r({all,rate,talk,peak,why})};
+ const dead=setTimeout(()=>stop('stumm'),2500),max=setTimeout(()=>stop('lang'),9000);
+ onChunk=c=>{if(!time){clearTimeout(dead);live()}const d=c.length/rate,rms=Math.sqrt(c.reduce((a,x)=>a+x*x,0)/c.length);parts.push(c);time+=d;peak=Math.max(peak,rms);if(time>.1)noise=Math.min(noise,rms);
+  if(rms>Math.max(.008,noise*3)){talk+=d;quiet=0}else quiet+=d;
+  if(talk>.2&&quiet>.85)stop('fertig');else if(!talk&&time>7)stop('nichts')}});
+/* Auf 16 kHz umrechnen; low>1 macht die Stimme tiefer, damit das Modell auch Kinderstimmen versteht */
+const squeeze=(x,rate,low)=>{const step=rate/16000/low,n=Math.floor(x.length/step),y=new Float32Array(n),w=Math.max(1,step);for(let i=0;i<n;i++){const a=i*step;let v=0,c=0;for(let j=Math.floor(a);j<a+w&&j<x.length;j++){v+=x[j];c++}y[i]=c?v/c:0}return y};
+const decode=y=>new Promise(r=>{const k=new own.KaldiRecognizer(16000,WORDS);let text='';const t=setTimeout(()=>fin(),8000),fin=()=>{clearTimeout(t);try{k.remove()}catch{}r(text.replace(/\[unk\]/g,' ').trim())};
+ let last=false;k.on('result',m=>{text+=' '+(m.result?.text||'');if(last)fin()});
+ for(let i=0;i<y.length;i+=8000)k.acceptWaveformFloat(y.slice(i,i+8000),16000);last=true;k.retrieveFinalResult()});
+const ownListen=async(k,nth,live,hit)=>{heard='';const L={eigen:1,k,nth};
+ for(let go=0;go<2;go++){
+  try{await openMic()}catch(e){L.err=e.name;note(L);closeMic();return /NotAllowed|Security|NotFound/.test(e.name)?'off':'none'}
+  const c=await capture(live);Object.assign(L,{ende:c.why,sek:+(c.all.length/c.rate).toFixed(1),pegel:+c.peak.toFixed(3)});
+  if(c.why==='stumm'){closeMic();continue} /* Leitung tot: neu öffnen */
+  $('heard').textContent='Einen Moment …';
+  const g=Math.min(12,.6/c.all.reduce((a,x)=>Math.max(a,Math.abs(x)),.01)),x=c.all.map(q=>q*g);
+  L.text=[];for(const low of[1,1.2,1.45]){const t=await decode(squeeze(x,c.rate,low));L.text.push(t);if(t&&fits(t,k,nth)){heard=t;hit();note(L);return 'ok'}heard=heard||t}
+  note(L);return heard||c.talk>.3?'miss':'none'}
+ note(L);return 'none'};
+const listen=(...a)=>own?ownListen(...a):SR?srListen(...a):Promise.resolve('none');
+const HASMIC=!!SR||OWN;
+const micUI=msg=>{const b=$('mic');b.hidden=!HASMIC;b.className=mic?'on':'';b.textContent=mic?'Mikrofon ist an':'Mikrofon einschalten';
+ const wo=ownState==='bereit'?' Erkannt wird direkt auf diesem Gerät.':ownState==='lädt'?' Das Sprachpaket wird noch geladen (einmalig etwa 35 MB).':' Der Browser kann die Aufnahme dafür an Apple oder Google senden.';
+ $('micNote').textContent=msg||(!HASMIC?'Die Spracherkennung geht nur im Browser (Safari oder Chrome). Hier hört Papa zu.':mic?'Noni hört beim Nachsprechen zu.'+(OWN?wo:''):'Dann prüft das Spiel, was dein Kind sagt.'+wo)};
+$('mic').onclick=()=>{if(mic){mic=false;memo('0');closeMic();micUI();return}
+ if(OWN){mic=true;memo('1');micUI();return} /* Safari fragt beim ersten Sprechen */
  /* Nach „Erlauben“ lädt die Seite neu, deshalb wird der Wunsch vorher gemerkt */
  memo('1');let bad=false;const x=rec=rec||new SR();x.lang='tr-TR';
  x.onstart=()=>setTimeout(()=>{if(!bad){mic=true;micUI()}try{x.stop()}catch{}},500);x.onend=()=>{recording=false;audioMode('playback')};
  x.onerror=e=>{if(e.error==='aborted'||e.error==='no-speech')return;bad=true;mic=false;recording=false;audioMode('playback');micUI('Das Mikrofon ist hier nicht verfügbar. Erlaube es in den Browser-Einstellungen oder öffne den Link direkt in Safari oder Chrome. Bis dahin hört Papa zu.')};
  recording=true;audioMode('play-and-record');try{x.start()}catch{x.onerror({error:'start'})}};
-micUI();
+micUI();loadOwn();
 
 /* ---------- Fortschritt: gespeichert nur in diesem Browser ---------- */
 let st={plays:0,words:0,hard:{}},mine=null,logs=null;const sum=x=>(x.plays|0)+(x.words|0);
@@ -312,28 +352,30 @@ async function lesson(from){ /* 0 = ganze Lektion, 1 = nur füttern, 2 = Wörter
  $('home').hidden=true;$('game').hidden=false;
  const hear=(...k)=>{redo=()=>seq(...k);seq(...k)};
  const eat=async e=>{signal(1,e);await w(wait(650));e.classList.add('fly');grow(MAX);await w(wait(450));act('hop')};
+ /* neue Reihenfolge, aber nicht mit dem zuletzt Gehörten beginnen */
+ const notFirst=k=>{const a=mix(ALL);if(a[0]===k)a.push(a.shift());return a};
  const gap=()=>{talk('','');tray('');return w(wait(1300))}; /* sichtbare Pause zwischen zwei Aufgaben */
- /* Nachsprechen: erst die Aufgabe auf Deutsch, dann Noni als Vorbild, dann das Mikrofon. Ohne Mikrofon entscheidet Papa.
-    Nie rot; nach drei Versuchen geht es weiter. task = Ansage, model = Vorbild, k = Zielwort */
- const speak=async(k,task,model,tr,de)=>{const ask=[task,500,model];redo=()=>seq(...ask);tray('');talk(tr,de);await w(seq(...ask));
-  let papa=false,quiet=0;
-  for(let n=1;;){
-   if(!mic||papa){const b=tray(`<button class="card txt" data-a="1">${YES}<b>Passt!</b></button><button class="card txt" data-a="0">${AGAIN}<b>Noch mal</b></button>`+(SR&&!mic?`<button class="card txt" data-a="2">${MIC}<b>Mikrofon</b></button>`:''),SR&&!mic?'tray3':'');$('heard').textContent=papa?'Das Mikrofon hört gerade nichts. Papa entscheidet.':'Papa hört zu und entscheidet.';
-    const e=await w(tap(b));if(e.dataset.a==='1'){signal(1,e);break}
-    if(e.dataset.a==='2'){mic=true;memo('1');micUI();continue}
-    act('hop');papa=false;quiet=0;await w(seq(300,model));continue}
-   const again=n>1||quiet;
-   const b=tray(card('mic',MIC,'Tippen und sprechen')+(again?`<button class="card txt" data-a="1">${YES}<b>Papa: Passt!</b></button>`:''));b[0].classList.add('pulse');if(!again)$('heard').textContent='Tipp auf das Mikrofon.';
-   const e=await w(tap(b));hush();if(e!==b[0]){signal(1,e);break}
-   b[1]?.remove();b[0].classList.remove('pulse');$('heard').textContent='Moment …';
-   const v=await w(listen(k,n,()=>{if(my===run){b[0].classList.add('live');$('heard').textContent='Jetzt sprechen!'}},()=>{if(my===run){$('heard').textContent='';flash(1,b[0])}}));b[0].classList.remove('live');saveLog();
-   if(v==='ok'){chime(1);break}
-   if(v==='off'){mic=false;memo('0');micUI('Das Mikrofon hat nicht funktioniert. Prüfe in den iPhone-Einstellungen, ob Mikrofon und Diktierfunktion erlaubt sind.');continue}
-   if(v==='none'){ /* Technik, kein Fehler des Kindes: zählt nicht als Versuch */
-    $('heard').textContent='Ich habe nichts gehört. Tipp noch mal.';if(++quiet>1)papa=true;continue}
-   $('heard').textContent=`Gehört: „${heard}“`;
-   if(++n>3){st.hard[k]=(st.hard[k]|0)+1;await w(wait(1500));break}
-   tray('');await w(seq(300,'gd_again',400,model))}
+ /* Selbst sprechen: Aufgabe auf Deutsch, das Kind versucht es zuerst allein. Der Joker sagt die Lösung.
+    show=true (nur beim allerersten Merhaba): Noni macht es gleich vor. Ohne Mikrofon entscheidet Papa. Nie rot; nach drei Versuchen geht es weiter. */
+ const speak=async(k,task,model,tr,de,show)=>{const ask=show?[task,500,model]:[task];let shown=!!show,papa=false,quiet=0;
+  const reveal=()=>{shown=true;talk(tr,de);redo=()=>seq(model);return seq(model)};
+  redo=()=>seq(...ask);tray('');talk(show?tr:'?',de);$('heard').textContent='';await w(seq(...ask));
+  for(let n=1;;){const on=mic&&!papa,again=n>1||quiet;
+   const b=tray((HASMIC?card('mic',MIC+(on?'':'<b>Mikrofon</b>'),'Tippen und sprechen'):'')+`<button class="card txt" data-a="j">${JOKER}<b>Joker</b></button>`+(!on||again?`<button class="card txt" data-a="1">${YES}<b>${on?'Papa: Passt!':'Passt!'}</b></button>`:''),'tray3');
+   const mc=b.find(x=>x.dataset.k),h=$('heard');if(mc&&on)mc.classList.add('pulse');else mc?.classList.add('txt');
+   if(papa)h.textContent='Das Mikrofon hört gerade nichts. Papa entscheidet.';else if(!on)h.textContent='Papa hört zu und entscheidet.';else if(!again&&!h.textContent)h.textContent='Tipp auf das Mikrofon.';
+   const e=await w(tap(b));hush();
+   if(e.dataset.a==='1'){signal(1,e);break}
+   if(e.dataset.a==='j'){st.hard[k]=(st.hard[k]|0)+1;e.classList.add('pick');h.textContent='';await w(reveal());continue}
+   if(!on){mic=true;papa=false;quiet=0;memo('1');micUI();h.textContent=''}
+   b.forEach(x=>x!==mc&&x.remove());mc.classList.remove('pulse');h.textContent='Moment …';
+   const v=await w(listen(k,n,()=>{if(my===run){mc.classList.add('live');h.textContent='Jetzt sprechen!'}},()=>{if(my===run){h.textContent='';flash(1,mc)}}));mc.classList.remove('live');saveLog();
+   if(v==='ok'){talk(tr,de);chime(1);break}
+   if(v==='off'){mic=false;memo('0');micUI('Das Mikrofon hat nicht funktioniert. Prüfe in den iPhone-Einstellungen, ob das Mikrofon für Safari erlaubt ist.');continue}
+   if(v==='none'){h.textContent='Ich habe nichts gehört. Tipp noch mal.';if(++quiet>1)papa=true;continue}
+   h.textContent=heard?`Gehört: „${heard}“`:'Das habe ich nicht verstanden.';
+   if(++n>3){st.hard[k]=(st.hard[k]|0)+1;await w(reveal());await w(wait(900));break}
+   tray('');await w(seq(300,'gd_again'));if(n>2||shown)await w(reveal())}
   act('hop');await w(wait(1200));$('heard').textContent=''};
  /* Aus drei Hörkarten die richtige wählen. pre = Vorsilbe der Clips ('' = Satz, 'w_' = Wort) */
  const choose=async(k,q,pre,count)=>{let ok=true;
@@ -351,17 +393,17 @@ async function lesson(from){ /* 0 = ganze Lektion, 1 = nur füttern, 2 = Wörter
  try{
  if(from===2){
   /* Zwischenlektion: nur Wörter. Erst auswählen, dann aussprechen; falsche kommen noch einmal */
-  const q=mix(ALL).sort((a,b)=>(st.hard[b]|0)-(st.hard[a]|0));$('wish').hidden=false;
+  const q=mix(ALL).sort((a,b)=>(st.hard[b]|0)-(st.hard[a]|0));$('wish').hidden=false;let last='';
   for(let i=0;i<q.length;i++){const k=q[i];$('wish').innerHTML=PIC[k];talk('?','Was heißt '+WD[k]+' auf Türkisch?');
    const ok=await choose(k,'q_'+k,'w_',i<1?2:3);grow(MAX);
-   await speak(k,'sayw_'+k,'w_'+k,WT[k],WD[k]);grow(MAX);
-   st.hard[k]=Math.max(0,(st.hard[k]|0)+(ok?-1:2));if(!ok&&q.length<6)q.push(k);$('wish').innerHTML='';await gap()}
+   last=k;st.hard[k]=Math.max(0,(st.hard[k]|0)+(ok?-1:2));if(!ok&&q.length<6)q.push(k);$('wish').innerHTML='';await gap()}
+  for(const k of notFirst(last)){$('wish').innerHTML=PIC[k];await speak(k,'sayw_'+k,'w_'+k,WT[k],WD[k]);grow(MAX);$('wish').innerHTML='';await gap()}
   $('wish').hidden=true;st.words=(st.words|0)+1;save();home();await win('red');leave();return}
  if(!from){
   /* 1 Begrüßung */
   talk('?','Tipp den Dino an!');hear('gd_intro');await w(tap([$('dino')]));
   talk('Merhaba! Ben Noni.','Hallo! Ich bin Noni.');act('hop');await w(seq(...both('hallo')));await gap();
-  await speak('merhaba','say_merhaba','merhaba','Merhaba!','Hallo!');await gap();
+  await speak('merhaba','say_merhaba','merhaba','Merhaba!','Hallo!',true);await gap();
   /* 2 Kennenlernen: ein Satz, erst Türkisch, dann Deutsch */
   talk('?','Hör gut zu und tipp auf das Bild.');await w(seq('gd_learn'));await w(wait(500));
   for(const k of ALL){talk(TR[k],DE[k]);const b=tray(card(k,PIC[k]));b[0].classList.add('pulse');hear(...both(k,1500));
@@ -377,9 +419,10 @@ async function lesson(from){ /* 0 = ganze Lektion, 1 = nur füttern, 2 = Wörter
    ok=false;signal(0,e);act('no');setTimeout(()=>e.classList.add('off'),900);left=left.filter(x=>x!==e);seq(1100,...both(k,2000))}
   st.hard[k]=Math.max(0,(st.hard[k]|0)+(ok?-1:2));if(!ok&&q.length<8)q.push(k);await gap()}
  /* 4 Satz auswählen, dann selber sagen */
- $('wish').hidden=false;
+ $('wish').hidden=false;let last='';
  for(const k of mix(ALL)){$('wish').innerHTML=PIC[k];talk('?','Welcher Satz passt zum Bild?');
-  await choose(k,'gd_you','',2);await speak(k,'say_'+k,k,TR[k],DE[k]);grow(MAX);$('wish').innerHTML='';await gap()}
+  await choose(k,'gd_you','',2);last=k;$('wish').innerHTML='';await gap()}
+ for(const k of notFirst(last)){$('wish').innerHTML=PIC[k];await speak(k,'say_'+k,k,TR[k],DE[k]);grow(MAX);$('wish').innerHTML='';await gap()}
  /* 5 Ei */
  $('wish').hidden=true;$('dino').style.transform='scale(.8)';talk('Aferin!','Tipp dreimal auf das Ei!');$('dino').innerHTML=EGG();hear('gd_egg');
  for(let i=1;i<4;i++){await w(tap([$('dino')]));act('no');if(i<3)$('dino').innerHTML=EGG(undefined,undefined,i)}
@@ -389,7 +432,7 @@ async function lesson(from){ /* 0 = ganze Lektion, 1 = nur füttern, 2 = Wörter
  hear('gd_end',300,'ekmek');if(await w(tap(b.slice(1)))===b[1]){lesson(2);return}leave();
  }catch(e){if(e!=='stop')throw e}
 }
-const leave=()=>{run++;hush();if(micLog.length)saveLog();try{rec?.abort()}catch{}$('win').hidden=true;$('game').hidden=true;$('home').hidden=false;home()};
+const leave=()=>{run++;hush();if(micLog.length)saveLog();try{rec?.abort()}catch{}closeMic();$('win').hidden=true;$('game').hidden=true;$('home').hidden=false;home()};
 $('go').onclick=()=>lesson(0);$('copyLog').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(navigator.userAgent+'\n'+micLog.map(x=>JSON.stringify(x)).join('\n'));b.textContent='Kopiert'}catch{b.textContent='Kopieren ging nicht'}};
 $('words').onclick=()=>lesson(2);$('quick').onclick=()=>lesson(1);$('back').onclick=leave;
 /* Zwei Tipps nötig, damit ein Kind nicht aus Versehen löscht */
