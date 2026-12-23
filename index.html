@@ -336,26 +336,43 @@ const OWN=!!window.OWN_SPEECH&&!!navigator.mediaDevices?.getUserMedia,WORDS=[['s
  ['anne nerede','baba nerede','dede nerede','bebek nerede','anne burada','baba burada','dede burada','bebek burada','anne','baba','dede','bebek','nerede','burada','[unk]']].map(x=>JSON.stringify(x));
 let own=null,ownState=OWN?'lädt':'aus',stream=null,mctx=null,onChunk=null;
 const loadOwn=()=>{if(!OWN||own)return;ownState='lädt';new Promise((ok,no)=>{const x=document.createElement('script');x.src=OWN_SPEECH;x.onload=ok;x.onerror=()=>no('Skript');document.head.append(x)}).then(()=>Vosk.createModel(new URL('tr-modell.tar.gz',location.href).href)).then(m=>{own=m;ownState='bereit'}).catch(e=>{ownState='fehler';note({modell:String(e?.message||e)})}).then(()=>micUI())};
-const closeMic=()=>{if(!stream&&!mctx)return;onChunk=null;try{stream?.getTracks().forEach(t=>t.stop())}catch{}try{mctx?.close()}catch{}stream=mctx=null;audioMode('playback')};
+/* Auf dem iPhone liefert der Web-Audio-Weg nach einigen Clips manchmal nur noch Nullen, obwohl das Mikrofon an ist. Deshalb:
+   - der AudioContext entsteht erst NACH getUserMedia, und alle Knoten bleiben in mctx._n festgehalten (sonst räumt Safari sie weg),
+   - die audioSession bleibt bis zum Ende der Lektion auf play-and-record und springt nicht hin und her,
+   - parallel nimmt immer ein MediaRecorder auf (eigener Weg, ohne Web Audio). Seine Aufnahme springt ein, wenn Web Audio stumm ist. */
+let echo=false;
+const dropMic=()=>{onChunk=null;try{stream?.getTracks().forEach(t=>t.stop())}catch{}try{mctx?.close()}catch{}stream=mctx=null};
+const closeMic=()=>{if(!stream&&!mctx)return;dropMic();audioMode('playback')};
 /* Das Mikrofon bleibt während der Lektion offen; ständiges Ein- und Ausschalten bringt das iPhone aus dem Tritt */
-const kick=()=>mctx.state==='running'?0:Promise.race([mctx.resume().catch(()=>{}),pause(800)]);
-const openMic=async echo=>{const t=stream?.getAudioTracks()[0];if(t&&t.readyState==='live'&&!t.muted&&mctx){await kick();if(mctx.state==='running')return}
- closeMic();audioMode('play-and-record');mctx=new(window.AudioContext||window.webkitAudioContext)();mctx.resume().catch(()=>{});
- stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!!echo,noiseSuppression:true,autoGainControl:true}});
- const src=mctx.createMediaStreamSource(stream),n=mctx.createScriptProcessor(2048,1,1);n.onaudioprocess=e=>onChunk?.(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(n);n.connect(mctx.destination);mctx._n=n;
- await kick()};
+const kick=()=>!mctx||mctx.state==='running'?0:Promise.race([mctx.resume().catch(()=>{}),pause(600)]);
+const openMic=async()=>{const t=stream?.getAudioTracks()[0];if(t&&t.readyState==='live'&&!t.muted){await kick();return}
+ dropMic();audioMode('play-and-record');
+ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:echo,noiseSuppression:true,autoGainControl:true}});
+ try{mctx=new(window.AudioContext||window.webkitAudioContext)();
+  const src=mctx.createMediaStreamSource(stream),n=mctx.createScriptProcessor(2048,1,1);n.onaudioprocess=e=>onChunk?.(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(n);n.connect(mctx.destination);mctx._n=[src,n];await kick()}catch(e){note({webaudio:String(e)})}};
 addEventListener('visibilitychange',()=>{if(document.hidden)closeMic()});
-/* Nimmt auf, bis nach dem Sprechen kurz Stille ist. Das iPhone liefert manchmal ein „offenes“ Mikrofon, das nur Nullen schickt:
-   „Jetzt sprechen“ (live) kommt deshalb erst, wenn wirklich Ton ankommt; sonst Ende mit 'tot'. last = letzter Versuch, dann trotzdem weiter. */
-const capture=(live,last)=>new Promise(r=>{const parts=[],rate=mctx.sampleRate;let noise=1,talk=0,quiet=0,time=0,peak=0,flat=0,on=false,from=-1,to=0,len=0;
- const stop=why=>{clearTimeout(dead);clearTimeout(max);onChunk=null;const all=new Float32Array(len);let i=0;for(const p of parts){all.set(p,i);i+=p.length}
-  const m=rate*.4|0;r({all:from<0?all:all.slice(Math.max(0,from-m),to+m),rate,talk,peak,noise,sek:time,why})};
- const dead=setTimeout(()=>stop('stumm'),2000),max=setTimeout(()=>stop('lang'),11000);
- onChunk=c=>{clearTimeout(dead);const d=c.length/rate;let top=0,q=0;for(const x of c){q+=x*x;if(x>top)top=x;else if(-x>top)top=-x}
-  if(top<1e-6){flat+=d;if(!talk&&flat>.6&&!last)return stop('tot');if(!on&&!last)return}else flat=0;
-  if(!on){on=true;live()}const rms=Math.sqrt(q/c.length);parts.push(c);len+=c.length;time+=d;peak=Math.max(peak,rms);if(time>.1&&rms>0)noise=Math.min(noise,rms);
+/* Zweiter Weg: MediaRecorder auf demselben Mikrofon. stop() liefert die Aufnahme als Töne oder null */
+const recorder=()=>{try{const m=new MediaRecorder(stream),parts=[];m.ondataavailable=e=>{if(e.data?.size)parts.push(e.data)};m.start();
+  return{stop:keep=>new Promise(r=>{const t=setTimeout(()=>r(null),2500),out=x=>{clearTimeout(t);r(x)};
+   m.onstop=async()=>{if(!keep||!parts.length)return out(null);try{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,
+     b=await new O(1,1,44100).decodeAudioData(await new Blob(parts,{type:m.mimeType||parts[0].type}).arrayBuffer());out({all:b.getChannelData(0),rate:b.sampleRate})}catch(e){note({recorder:String(e)});out(null)}};
+   try{m.state==='inactive'?out(null):m.stop()}catch{out(null)}})}}catch(e){note({recorder:String(e)});return null}};
+/* Schneidet die Stille vorn und hinten weg und misst, wie viel gesprochen wurde */
+const trim=({all,rate})=>{const n=rate*.04|0,v=[];for(let i=0;i+n<=all.length;i+=n){let q=0;for(let j=i;j<i+n;j++)q+=all[j]*all[j];v.push(Math.sqrt(q/n))}
+ const w=v.filter(x=>x>1e-6).sort((a,b)=>a-b),noise=w[w.length*.15|0]||0,peak=w.at(-1)||0,lim=Math.max(.003,noise*3);let from=-1,to=0,talk=0;
+ v.forEach((x,i)=>{if(x>lim){if(from<0)from=i;to=i+1;talk+=.04}});const m=rate*.4|0;
+ return{all:from<0?all:all.slice(Math.max(0,from*n-m),to*n+m),rate,talk,peak,noise}};
+/* Nimmt auf, bis nach dem Sprechen kurz Stille ist. Kommt über Web Audio nichts an, läuft die Aufnahme feste 4 Sekunden über den MediaRecorder. */
+const capture=live=>new Promise(r=>{const parts=[],rate=mctx?.sampleRate||48000,mr=recorder();let noise=1,talk=0,quiet=0,time=0,sound=false,len=0,over=false,blind=0;
+ const stop=async why=>{if(over)return;over=true;clearTimeout(t0);clearTimeout(max);clearTimeout(blind);onChunk=null;let got=null,weg='web';
+  if(!sound){weg='recorder';got=await mr?.stop(true)}else{mr?.stop(false);const all=new Float32Array(len);let i=0;for(const p of parts){all.set(p,i);i+=p.length}got={all,rate}}
+  r({...trim(got||{all:new Float32Array(1),rate}),weg,why,sek:got?got.all.length/got.rate:0})};
+ const t0=setTimeout(()=>{if(!sound&&!over){live();blind=setTimeout(()=>{if(!sound)stop('blind')},mr?4000:900)}},700),max=setTimeout(()=>stop('lang'),10000);
+ onChunk=c=>{const d=c.length/rate;let top=0,q=0;for(const x of c){q+=x*x;if(x>top)top=x;else if(-x>top)top=-x}
+  if(top<1e-6&&!sound)return;if(!sound){sound=true;clearTimeout(blind);live()}
+  const rms=Math.sqrt(q/c.length);parts.push(c);len+=c.length;time+=d;if(time>.1&&rms>0)noise=Math.min(noise,rms);
   const g=document.querySelector('.card.live svg');if(g)g.style.transform=`scale(${1+Math.min(.3,rms*5)})`; /* Das Mikrofon wächst mit der Stimme */
-  if(rms>Math.max(.003,noise*3)){talk+=d;quiet=0;if(from<0)from=len-c.length;to=len}else quiet+=d;
+  if(rms>Math.max(.003,noise*3)){talk+=d;quiet=0}else quiet+=d;
   if(talk>.12&&quiet>.85)stop('fertig');else if(!talk&&time>7)stop('nichts')}});
 /* Auf 16 kHz umrechnen; low>1 macht die Stimme tiefer, damit das Modell auch Kinderstimmen versteht */
 const squeeze=(x,rate,low)=>{const step=rate/16000/low,n=Math.floor(x.length/step),y=new Float32Array(n),w=Math.max(1,step);for(let i=0;i<n;i++){const a=i*step;let v=0,c=0;for(let j=Math.floor(a);j<a+w&&j<x.length;j++){v+=x[j];c++}y[i]=c?v/c:0}return y};
@@ -363,15 +380,14 @@ const decode=y=>new Promise(r=>{const k=new own.KaldiRecognizer(16000,WORDS[grou
  let last=false;k.on('result',m=>{text+=' '+(m.result?.text||'');if(last)fin()});
  for(let i=0;i<y.length;i+=8000)k.acceptWaveformFloat(y.slice(i,i+8000),16000);last=true;k.retrieveFinalResult()});
 const ownListen=async(k,nth,live,hit)=>{heard='';const L={eigen:1,k,nth};
- for(let go=0;go<3;go++){
-  try{await openMic(go>1)}catch(e){L.err=e.name;note(L);closeMic();return /NotAllowed|Security|NotFound/.test(e.name)?'off':'none'}
-  const c=await capture(live,go>1);Object.assign(L,{go,ende:c.why,sek:+c.sek.toFixed(1),pegel:+c.peak.toFixed(4),grund:+c.noise.toFixed(4)});
-  if(c.why==='stumm'||c.why==='tot'){L.neu=(L.neu||'')+c.why+' ';closeMic();await pause(300);continue} /* Leitung tot: neu öffnen, das Kind merkt nichts */
+  try{await openMic()}catch(e){L.err=e.name;note(L);closeMic();return /NotAllowed|Security|NotFound/.test(e.name)?'off':'none'}
+  const tr=stream.getAudioTracks()[0],c=await capture(live);Object.assign(L,{weg:c.weg,ende:c.why,sek:+c.sek.toFixed(1),talk:+c.talk.toFixed(2),pegel:+c.peak.toFixed(4),grund:+c.noise.toFixed(4),echo,ctx:mctx?.state,hz:mctx?.sampleRate,stumm:tr?.muted,spur:tr?.readyState});
+  if(c.peak<1e-5){echo=!echo;dropMic();L.tot=1;note(L);return 'none'} /* beide Wege stumm: nächster Tipp öffnet neu, mit anderer Einstellung */
+  if(c.weg==='recorder')dropMic(); /* Web Audio war stumm: beim nächsten Wort neu aufbauen */
   $('heard').textContent='Einen Moment …';
   const g=Math.min(40,.6/c.all.reduce((a,x)=>Math.max(a,Math.abs(x)),.01)),x=c.all.map(q=>q*g);
   L.text=[];for(const low of[1,1.2,1.45]){const t=await decode(squeeze(x,c.rate,low));L.text.push(t);if(t&&fits(t,k,nth)){heard=t;hit();note(L);return 'ok'}heard=heard||t}
-  note(L);if(heard||c.talk>.15)return 'miss';closeMic();return 'none'} /* nichts gehört: nächstes Mal mit frischem Mikrofon */
- note(L);return 'none'};
+  note(L);return heard||c.talk>.15?'miss':'none'};
 const listen=(...a)=>own?ownListen(...a):SR?srListen(...a):Promise.resolve('none');
 const HASMIC=!!SR||OWN;
 const micUI=msg=>{const b=$('mic');b.hidden=!HASMIC;b.className=mic?'on':'';b.textContent=mic?'Mikrofon ist an':'Mikrofon einschalten';
