@@ -563,8 +563,8 @@ try{Object.assign(st,JSON.parse(localStorage.getItem('zipzip')||'{}'))}catch{}
 /* Privates Protokoll der letzten 60 Einträge (nur Text und Zeiten, kein Ton), um Mikrofonfehler zu finden */
 const saveLog=()=>{$('copyLog').hidden=!micLog.length;logs?.set({browser:navigator.userAgent,zeit:new Date().toISOString(),eintraege:JSON.parse(JSON.stringify(micLog))}).catch(()=>{})};
 const save=()=>{try{localStorage.setItem('zipzip',JSON.stringify(st))}catch{}mine?.set(st).catch(()=>{})};
-/* Wörter-Etappen folgen auf ihre Lektion; die nächste Lektion ist offen, sobald die vorige gespielt wurde */
-const n_=i=>st[STAGE[i]?.key]|0,open_=i=>i<1||n_(i)>0||n_(i-1)>0||(i%2===0&&n_(i-2)>0);
+/* Alles vor einer schon gespielten Etappe ist offen, damit nie etwas Gesperrtes vor etwas Offenem steht. Wörter-Etappen folgen auf ihre Lektion; die nächste Lektion ist offen, sobald die vorige gespielt wurde */
+const n_=i=>st[STAGE[i]?.key]|0,open_=i=>i<1||STAGE.some((x,j)=>j>=i&&n_(j)>0)||n_(i-1)>0||(i%2===0&&n_(i-2)>0);
 const upNext=()=>{const i=STAGE.findIndex((x,i)=>!n_(i)&&open_(i));return i<0?STAGE.length-1:i};
 const home=()=>{const nx=upNext();
  $('path').innerHTML=STAGE.map((x,i)=>{const p=n_(i),o=open_(i);return`<button ${o?`data-l="${i}"`:'disabled'} class="${i===nx?'next':''}">${p?pic(x.ei).replace('<svg','<svg style="max-width:100%"'):EGG(o?undefined:'#e9c9b8',o?undefined:'#b98a8a')}${x.name}<small>${p?p+'× gespielt':o?'neu':'gesperrt'}</small></button>`}).join('')+`<button disabled>${EGG('#e9c9b8','#b98a8a')}Tiere<small>kommt noch</small></button>`;
