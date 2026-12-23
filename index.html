@@ -402,6 +402,8 @@ let ctx=null,viaCtx=false,recording=false,micLog=[];
 const note=x=>{micLog=[...micLog,x].slice(-60)};
 const wake=()=>{if(recording)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{})}catch{}};
 for(const e of['touchend','click'])addEventListener(e,wake,true);
+/* Zu Beginn jeder Etappe (nach einem Tipp): beide Tonwege frisch, damit kein hängender Weg aus der vorigen übrig bleibt */
+const freshSound=()=>{viaCtx=false;try{ctx?.close()}catch{}ctx=null;wake()};
 const bufs={},ctxPlay=async(k,rate,end,off)=>{try{wake();if(!ctx||!raw[k])return null;
   const b=bufs[k]=bufs[k]||await ctx.decodeAudioData(raw[k].slice(0));
   for(let i=0;ctx.state!=='running'&&i<8;i++)await wait(100);if(ctx.state!=='running'||off())return null;
@@ -489,11 +491,11 @@ let own=null,ownState=OWN?'lädt':'aus',stream=null,mctx=null,onChunk=null;
 const loadOwn=()=>{if(!OWN||own)return;ownState='lädt';new Promise((ok,no)=>{const x=document.createElement('script');x.src=OWN_SPEECH;x.onload=ok;x.onerror=()=>no('Skript');document.head.append(x)}).then(()=>Vosk.createModel(new URL('tr-modell.tar.gz',location.href).href)).then(m=>{own=m;ownState='bereit'}).catch(e=>{ownState='fehler';note({modell:String(e?.message||e)})}).then(()=>micUI())};
 /* Auf dem iPhone liefert der Web-Audio-Weg nach einigen Clips manchmal nur noch Nullen, obwohl das Mikrofon an ist. Deshalb:
    - der AudioContext entsteht erst NACH getUserMedia, und alle Knoten bleiben in mctx._n festgehalten (sonst räumt Safari sie weg),
-   - die audioSession bleibt bis zum Ende der Lektion auf play-and-record und springt nicht hin und her,
+   - play-and-record gilt genau so lange, wie das Mikrofon offen ist,
    - parallel nimmt immer ein MediaRecorder auf (eigener Weg, ohne Web Audio). Seine Aufnahme springt ein, wenn Web Audio stumm ist. */
 let echo=false;
-const dropMic=()=>{onChunk=null;try{stream?.getTracks().forEach(t=>t.stop())}catch{}try{mctx?.close()}catch{}stream=mctx=null};
-const closeMic=()=>{if(!stream&&!mctx)return;dropMic();audioMode('playback')};
+const dropMic=()=>{onChunk=null;try{stream?.getTracks().forEach(t=>t.stop())}catch{}try{mctx?.close()}catch{}stream=mctx=null;audioMode('playback')}; /* ohne offenes Mikrofon immer zurück auf playback, sonst bleibt das iPhone stumm */
+const closeMic=dropMic;
 /* Das Mikrofon bleibt während der Lektion offen; ständiges Ein- und Ausschalten bringt das iPhone aus dem Tritt */
 const kick=()=>!mctx||mctx.state==='running'?0:Promise.race([mctx.resume().catch(()=>{}),pause(600)]);
 const openMic=async()=>{const t=stream?.getAudioTracks()[0];if(t&&t.readyState==='live'&&!t.muted){await kick();return}
@@ -590,6 +592,7 @@ async function lesson(no,quick){ /* no = Nummer in STAGE, quick = nur füttern (
  /* Wiederholung aus beiden Themen abwechselnd, schwierige zuerst */
  const repeat=n=>{const a=byHard(old.filter(k=>TOPIC[k]==='e')),b=byHard(old.filter(k=>TOPIC[k]==='f')),r=[];while(r.length<n&&(a.length||b.length)){if(b.length)r.push(b.shift());if(a.length&&r.length<n)r.push(a.shift())}return r};
  const apart=a=>{a=mix(a);for(let i=1;i<a.length;i++)if(a[i]===a[i-1])for(let j=0;j<a.length;j++)if(a[j]!==a[i]&&a[j-1]!==a[i]&&a[j+1]!==a[i]&&a[i+1]!==a[j]&&a[i-1]!==a[j]){[a[i],a[j]]=[a[j],a[i]];break}return a};
+ closeMic();freshSound();
  const my=++run,w=async p=>{const v=await p;if(my!==run)throw'stop';return v};
  let MAX=10;const full=v=>$('dino').style.setProperty('--voll',v);full(0);
  power=0;$('fill').style.width=0;$('dino').innerHTML=dino();$('dino').className='';$('dino').style.transform='scale(.78)';$('wish').hidden=true;$('wish').className='';$('talk').hidden=false;$('win').hidden=true;$('heard').textContent='';$('mid').style.display='';tray('');
